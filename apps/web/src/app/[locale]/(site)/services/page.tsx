@@ -108,7 +108,7 @@ export default async function ServicesPage() {
             <p className="mt-3 leading-8 text-white/80">{t("insights.body")}</p>
           </div>
           <div className="flex shrink-0 flex-wrap gap-3">
-            <Link href="/auctions" className="inline-flex h-12 items-center rounded-xl bg-lime px-6 font-black text-patina-900 hover:brightness-105">{th("heroBrowse")}</Link>
+            <Link href="/auctions" className="inline-flex h-12 items-center rounded-xl bg-orange px-6 font-black text-white hover:brightness-105">{th("heroBrowse")}</Link>
             <Link href="/apply" className="inline-flex h-12 items-center rounded-xl border border-white/40 px-6 font-black hover:bg-white/10">{th("sellerCta")}</Link>
           </div>
         </div>

@@ -131,7 +131,7 @@ export default async function AuctionsPage({ searchParams }: { searchParams: Pro
           const qs = params.toString();
           const active = (status ?? "") === s;
           return (
-            <Link key={s} href={`/auctions${qs ? `?${qs}` : ""}`} aria-current={active ? "page" : undefined} className={active ? "inline-flex h-11 items-center rounded-xl bg-patina px-5 text-sm font-extrabold text-white shadow-[0_10px_25px_-8px_#087b70]" : "inline-flex h-11 items-center rounded-xl px-5 text-sm font-extrabold text-ink-2 hover:text-patina"}>
+            <Link key={s} href={`/auctions${qs ? `?${qs}` : ""}`} aria-current={active ? "page" : undefined} className={active ? "inline-flex h-11 items-center rounded-xl bg-patina px-5 text-sm font-extrabold text-white shadow-[0_10px_25px_-8px_#2b7f8b]" : "inline-flex h-11 items-center rounded-xl px-5 text-sm font-extrabold text-ink-2 hover:text-patina"}>
               {statusLabel[s]}
             </Link>
           );

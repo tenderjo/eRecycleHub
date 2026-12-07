@@ -27,7 +27,7 @@ export async function SiteHeader() {
     <header className="sticky top-0 z-40">
       {barText && <div className="bg-patina-900 px-4 py-2 text-center text-xs text-white sm:text-sm">{barText}</div>}
       <div className="container-page pt-3 sm:pt-4">
-        <div className="flex h-[4.5rem] items-center gap-3 rounded-2xl border border-white/60 bg-surface/90 px-3 shadow-[0_10px_40px_-12px_rgb(15_47_51/0.35)] backdrop-blur-md sm:px-5 lg:gap-6">
+        <div className="flex h-[4.5rem] items-center gap-3 rounded-2xl border border-white/60 bg-surface/90 px-3 shadow-[0_10px_40px_-12px_rgb(23_72_81/0.35)] backdrop-blur-md sm:px-5 lg:gap-6">
           <MobileNav links={links} signedIn={!!user} />
           <Link href="/" className="shrink-0" aria-label={t("nav.home")}>
             <Logo className="h-12 sm:h-14" />
@@ -49,7 +49,7 @@ export async function SiteHeader() {
                 <Link href="/login" className="hidden h-11 items-center rounded-xl border border-patina/30 px-4 text-sm font-bold text-patina hover:bg-patina-50 sm:inline-flex">
                   {t("user.signIn")}
                 </Link>
-                <Link href="/register" className="inline-flex h-11 items-center rounded-xl bg-patina px-4 text-sm font-bold text-white shadow-[0_8px_20px_#087b7033] hover:bg-patina-700">
+                <Link href="/register" className="inline-flex h-11 items-center rounded-xl bg-patina px-4 text-sm font-bold text-white shadow-[0_8px_20px_#2b7f8b33] hover:bg-patina-700">
                   {t("user.register")}
                 </Link>
               </>

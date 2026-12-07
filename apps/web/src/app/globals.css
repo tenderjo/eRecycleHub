@@ -2,7 +2,7 @@
 
 /*
   eRecycleHUB design tokens (from the approved front-end mockup).
-  Teal is the brand colour; purple, pink, orange, lime and cyan are accents. Orange is for clocks and "ending soon".
+  Teal and orange match TenderJo (client request, 2026-12-08). Teal is the brand colour; purple, pink, orange, lime and cyan are accents. Orange is for clocks and "ending soon".
   Token names are kept from the first design so every shared component picks the new look up automatically.
 */
 @theme {
@@ -17,21 +17,21 @@
   --color-line: #e9eef1;
   --color-line-strong: #cbd5e1;
 
-  --color-patina-50: #e7f5f1;
-  --color-patina-100: #c9ebe4;
-  --color-patina-500: #0a9486;
-  --color-patina: #087b70;
-  --color-patina-700: #065e56;
-  --color-patina-900: #0f2f33;
+  --color-patina-50: #e8f4f5;
+  --color-patina-100: #c8e4e8;
+  --color-patina-500: #378491;
+  --color-patina: #2b7f8b;
+  --color-patina-700: #21646e;
+  --color-patina-900: #174851;
 
   --color-purple: #702d87;
   --color-pink: #e91e83;
   --color-pink-ink: #c2185b;
-  --color-orange: #f36b25;
+  --color-orange: #f47321; /* TenderJo orange, primary buttons */
   --color-orange-ink: #b5460a; /* orange for small text: passes AA on white */
   --color-lime: #7ac143;
   --color-cyan: #55c3e9;
-  --color-footer: #122c32;
+  --color-footer: #133d45;
 
   --color-hivis: #f7c32e;
   --color-hivis-soft: #fff6d6;
@@ -176,7 +176,7 @@
     linear-gradient(130deg, #f5fffc, #fff 55%, #f7f3ff);
 }
 .brand-gradient {
-  background: linear-gradient(110deg, #087b70, #702d87, #e91e83, #f36b25, #7ac143, #f7dd32, #55c3e9);
+  background: linear-gradient(110deg, #2b7f8b, #702d87, #e91e83, #f36b25, #7ac143, #f7dd32, #55c3e9);
 }
 
 /* The mockup's display leading is tuned for Arabic; Latin needs less. */
@@ -188,5 +188,6 @@
 .teal-band {
   background:
     radial-gradient(circle at 85% 10%, #55c3e940, transparent 40%),
-    linear-gradient(120deg, #0f2f33 0%, #065e56 45%, #0a9486 100%);
+    linear-gradient(120deg, #174851 0%, #21646e 45%, #378491 100%);
 }
+

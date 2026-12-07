@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { getLocale, getTranslations } from "next-intl/server";
 import { AuctionGrid } from "@/components/auction/auction-card";
 import { AuctionTabs } from "@/components/public/auction-tabs";
+import { HeroSlider } from "@/components/public/hero-slider";
 import { AuctionTypes, FaqAccordion, NumbersBand, PurposeCards, RStrip, SectionTitle, defaultFaq } from "@/components/public/sections";
 import { RichHtml } from "@/components/rich-html";
 import { EmptyState } from "@/components/ui/display";
@@ -22,9 +23,10 @@ export async function generateMetadata(): Promise<Metadata> {
 
 /** Admin-editable heading/body per homepage section: settings "home-<section>" (title = heading, value = text); built-in text when absent. */
 const SECTIONS = ["categories", "live", "upcoming", "steps", "seller"] as const;
-const DEFAULT_HERO_IMAGE = "/images/content/hero-scrap-bales.jpg";
+/** Built-in hero slider photos. An admin-uploaded hero image replaces them all. */
+const HERO_SLIDES = ["hero-coated-pipes", "hero-tanks", "hero-export-pumps", "hero-cable-reels", "hero-stabilizer"].map((n) => `/images/content/${n}.jpg`);
 
-const heroTones: Record<HeroTone, string | undefined> = { plain: undefined, green: "text-lime", purple: "text-cyan" };
+const heroTones: Record<HeroTone, string | undefined> = { plain: undefined, green: "text-orange", purple: "text-cyan" };
 
 /** Hero button: site paths go through the locale-aware Link, full URLs (set by an admin) are plain links. */
 function HeroLink({ href, className, children }: { href: string; className: string; children: ReactNode }) {
@@ -58,7 +60,7 @@ export default async function HomePage() {
   const hero = home.hero;
   const custom = (en?: string | null, ar?: string | null) => (locale === "ar" ? ar : en) || undefined;
   const heroTitle = custom(hero?.titleEn, hero?.titleAr);
-  const heroSrc = hero?.imageFileId ? fileUrl(hero.imageFileId) : DEFAULT_HERO_IMAGE;
+  const heroSlides = hero?.imageFileId ? [fileUrl(hero.imageFileId)] : HERO_SLIDES;
 
   const cmsFaq = faqGroups.flatMap((g) => g.faqs.map((f) => ({ id: f.id, q: pick(locale, f.questionEn, f.questionAr), a: pick(locale, f.answerEn, f.answerAr) })));
   const faq = (cmsFaq.length ? cmsFaq : await defaultFaq()).slice(0, 5);
@@ -74,14 +76,17 @@ export default async function HomePage() {
     <>
       {/* Full-bleed photo hero, pulled up under the floating header pill. */}
       <section className="relative -mt-[5.25rem] overflow-hidden bg-patina-900 pt-[5.25rem] text-white sm:-mt-[5.5rem] sm:pt-[5.5rem]">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={heroSrc} alt={(hero?.imageFileId && custom(hero.imageAltEn, hero.imageAltAr)) || t("heroImageAlt")} fetchPriority="high" className="absolute inset-0 h-full w-full object-cover" />
-        <span className="absolute inset-0 bg-gradient-to-r from-patina-900 via-patina-700/85 to-patina/20 rtl:bg-gradient-to-l" aria-hidden />
+        <HeroSlider
+          slides={heroSlides.map((src) => ({ src: src ?? "", alt: (hero?.imageFileId && custom(hero.imageAltEn, hero.imageAltAr)) || t("heroImageAlt") }))}
+          labels={{ prev: t("slidePrev"), next: t("slideNext"), go: t("slideGo", { n: "{n}" }) }}
+        />
+        <span className="absolute inset-0 bg-gradient-to-r from-patina-900/85 via-patina-900/45 to-transparent rtl:bg-gradient-to-l" aria-hidden />
         <span className="absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-patina-900/60 to-transparent" aria-hidden />
-        <div className="container-page relative grid items-center gap-10 py-16 sm:py-20 lg:grid-cols-[1.25fr_1fr] lg:py-28">
-          <div>
+        <div className="container-page relative grid items-center gap-10 pt-14 pb-24 sm:pt-20 sm:pb-28 lg:grid-cols-[1.25fr_1fr] lg:pt-12 lg:pb-24">
+          {/* Glass panel over the photos. */}
+          <div className="rounded-3xl border border-white/20 bg-white/10 p-6 shadow-2xl shadow-black/20 backdrop-blur-md sm:p-9">
             <span className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/10 px-4 py-2 text-xs font-extrabold backdrop-blur sm:text-sm">
-              <Recycle className="h-4 w-4 shrink-0 text-lime" aria-hidden />
+              <Recycle className="h-4 w-4 shrink-0 text-orange" aria-hidden />
               {custom(hero?.badgeEn, hero?.badgeAr) ?? t("badge")}
             </span>
             <h1 className="mt-6 text-[length:var(--text-display)] font-black leading-[var(--text-display--line-height)] sm:mt-7">
@@ -92,15 +97,21 @@ export default async function HomePage() {
                     </span>
                   ))
                 : t.rich("heroTitle", {
-                    hl: (chunks) => <span className="text-lime">{chunks}</span>,
+                    brand: (chunks) => <span className="mb-1 inline-block text-xl font-extrabold tracking-wide text-white/90 sm:text-2xl" dir="ltr">{chunks}</span>,
+                    hl: (chunks) => <span className="text-orange">{chunks}</span>,
                     dot: (chunks) => <span className="text-orange">{chunks}</span>,
                     line: (chunks) => <span className="block">{chunks}</span>,
                     accent: (chunks) => <span className="text-cyan">{chunks}</span>,
                   })}
             </h1>
             <p className="mt-5 max-w-xl whitespace-pre-line text-base leading-8 text-white/85 sm:text-lg sm:leading-9">{custom(hero?.leadEn, hero?.leadAr) ?? t("heroLead")}</p>
+            {/* The glass card's lines, for screens too narrow to show the card. */}
+            <div className="mt-5 lg:hidden">
+              <p className="text-xs font-extrabold tracking-[0.12em] text-white/85">{t("heroCardHint")}</p>
+              <p className="mt-1 text-lg font-black text-orange">{custom(hero?.cardTitleEn, hero?.cardTitleAr) ?? t("heroCardTitle")}</p>
+            </div>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
-              <HeroLink href={hero?.primaryCtaUrl || "/auctions?status=live"} className="inline-flex items-center justify-center gap-2.5 rounded-2xl bg-lime px-8 py-4 font-extrabold text-patina-900 shadow-lg shadow-black/20 transition hover:-translate-y-0.5 hover:brightness-105 motion-reduce:transform-none">
+              <HeroLink href={hero?.primaryCtaUrl || "/auctions?status=live"} className="inline-flex items-center justify-center gap-2.5 rounded-2xl bg-orange px-8 py-4 font-extrabold text-white shadow-lg shadow-black/20 transition hover:-translate-y-0.5 hover:brightness-110 motion-reduce:transform-none">
                 <Gavel className="h-5 w-5" aria-hidden />
                 {custom(hero?.primaryCtaEn, hero?.primaryCtaAr) ?? t("heroBrowse")}
               </HeroLink>
@@ -122,12 +133,12 @@ export default async function HomePage() {
             )}
           </div>
 
-          {/* Glass card: the tagline and live count over the photo. */}
+          {/* Glass card: "Your load, Their bids" and the live count over the photo. */}
           <div className="hidden justify-end lg:flex">
             <div className="w-full max-w-sm rounded-3xl border border-white/25 bg-white/10 p-7 shadow-2xl backdrop-blur-md">
-              <p className="text-sm font-bold text-lime">{t("liveNow", { count: home.stats.liveAuctions })}</p>
-              <p className="mt-2 text-2xl font-black">{custom(hero?.cardTitleEn, hero?.cardTitleAr) ?? tb("tagline")}</p>
-              <p className="mt-3 text-sm leading-7 text-white/80">{tb("purposeTitle")}</p>
+              <p className="text-sm font-extrabold text-white/90">{t("liveNow", { count: home.stats.liveAuctions })}</p>
+              <p className="mt-2 text-2xl font-black">{custom(hero?.cardTitleEn, hero?.cardTitleAr) ?? t("heroCardTitle")}</p>
+              <p className="mt-3 text-xs font-extrabold tracking-[0.12em] text-white/85">{t("heroCardHint")}</p>
               <dl className="mt-6 grid grid-cols-3 gap-3 border-t border-white/20 pt-5 text-center">
                 {[
                   [home.stats.liveAuctions, t("statLive")],
@@ -306,7 +317,7 @@ export default async function HomePage() {
             <div className="mt-8 rounded-2xl bg-white/10 p-6">
               <h2 className="text-lg font-black">{sec.seller.title ?? t("sellerTitle")}</h2>
               <p className="mt-2 text-sm leading-7 text-white/80">{sec.seller.body ?? t("sellerBody")}</p>
-              <Link href="/apply" className="mt-5 inline-flex items-center rounded-xl bg-lime px-7 py-3.5 font-black text-patina-900 transition hover:brightness-105">
+              <Link href="/apply" className="mt-5 inline-flex items-center rounded-xl bg-orange px-7 py-3.5 font-black text-white transition hover:brightness-110">
                 {t("sellerCta")}
               </Link>
             </div>

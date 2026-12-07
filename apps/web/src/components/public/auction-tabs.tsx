@@ -14,7 +14,7 @@ export function AuctionTabs({ tabs, label, initial }: { tabs: Tab[]; label: stri
           <Tabs.Trigger
             key={t.key}
             value={t.key}
-            className="inline-flex h-12 shrink-0 items-center gap-2 rounded-xl px-4 text-sm font-extrabold text-ink-2 transition hover:text-patina data-[state=active]:bg-patina data-[state=active]:text-white data-[state=active]:shadow-[0_10px_25px_-8px_#087b70] sm:px-7"
+            className="inline-flex h-12 shrink-0 items-center gap-2 rounded-xl px-4 text-sm font-extrabold text-ink-2 transition hover:text-patina data-[state=active]:bg-patina data-[state=active]:text-white data-[state=active]:shadow-[0_10px_25px_-8px_#2b7f8b] sm:px-7"
           >
             {t.icon}
             {t.label}

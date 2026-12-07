@@ -72,7 +72,7 @@ export function Countdown({
     // Ticket on the edge of a card photo: a coloured "Ends in" tab over four white cells (days, hours, minutes, seconds).
     const cells = [["d", p.days], ["h", p.hours], ["m", p.minutes], ["s", p.seconds]] as const;
     return (
-      <div role="timer" aria-label={label} className={cn("overflow-hidden rounded-xl bg-surface shadow-[0_12px_30px_-10px_rgb(15_47_51/0.45)]", className)}>
+      <div role="timer" aria-label={label} className={cn("overflow-hidden rounded-xl bg-surface shadow-[0_12px_30px_-10px_rgb(23_72_81/0.45)]", className)}>
         <div aria-hidden className={cn("flex items-center justify-center gap-1.5 px-3 py-1 text-xs font-extrabold text-white", soon ? "bg-rust" : mode === "start" ? "bg-info" : "bg-patina")}>
           <Clock className="h-3.5 w-3.5" />
           {mode === "end" ? t("endsIn") : t("startsIn")}

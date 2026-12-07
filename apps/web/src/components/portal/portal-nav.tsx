@@ -44,7 +44,7 @@ export function PortalNav({ groups, label, variant = "tabs", onNavigate }: { gro
                       aria-current={on ? "page" : undefined}
                       className={cn(
                         "group flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-bold transition",
-                        on ? "bg-patina text-white shadow-[0_8px_20px_#087b7030]" : "text-ink-2 hover:bg-patina-50 hover:text-patina",
+                        on ? "bg-patina text-white shadow-[0_8px_20px_#2b7f8b30]" : "text-ink-2 hover:bg-patina-50 hover:text-patina",
                       )}
                     >
                       <span className={cn("grid h-8 w-8 shrink-0 place-items-center rounded-lg transition", on ? "bg-white/20" : "bg-sunken group-hover:bg-white")}>

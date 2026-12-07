@@ -130,7 +130,7 @@ export function AuctionCard({ a, serverNow, className }: { a: Card; serverNow: n
             {t("details")}
           </Link>
           {a.phase === "Live" && (
-            <Link href={`${href}#bid`} className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-patina text-sm font-extrabold text-white shadow-[0_8px_20px_#087b7030] transition hover:bg-patina-700">
+            <Link href={`${href}#bid`} className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-patina text-sm font-extrabold text-white shadow-[0_8px_20px_#2b7f8b30] transition hover:bg-patina-700">
               <Gavel className="h-4 w-4" aria-hidden />
               {t("bidNow")}
             </Link>

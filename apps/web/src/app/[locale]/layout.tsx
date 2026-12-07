@@ -12,7 +12,7 @@ import "../globals.css";
 
 const cairo = Cairo({ subsets: ["latin", "arabic"], weight: ["400", "500", "600", "700", "800", "900"], variable: "--font-cairo", display: "swap" });
 
-export const viewport: Viewport = { themeColor: "#087b70", width: "device-width", initialScale: 1 };
+export const viewport: Viewport = { themeColor: "#2b7f8b", width: "device-width", initialScale: 1 };
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale } = await params;

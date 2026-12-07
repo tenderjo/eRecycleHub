@@ -25,7 +25,7 @@ export function NavLinks({ links, label }: { links: NavLink[]; label: string }) 
               aria-current={isActive(pathname, l) ? "page" : undefined}
               className={cn(
                 "inline-flex h-10 items-center rounded-xl px-3.5 text-sm font-bold text-ink-2 hover:bg-patina-50 hover:text-patina",
-                isActive(pathname, l) && "bg-patina text-white shadow-[0_8px_20px_#087b7024] hover:bg-patina hover:text-white",
+                isActive(pathname, l) && "bg-patina text-white shadow-[0_8px_20px_#2b7f8b24] hover:bg-patina hover:text-white",
               )}
             >
               {l.label}
