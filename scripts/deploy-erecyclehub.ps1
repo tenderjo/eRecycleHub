@@ -154,6 +154,8 @@ try {
   }
   foreach ($t in 'git', 'dotnet', 'node', 'npm') { if (-not (Get-Command $t -CommandType Application -ErrorAction SilentlyContinue)) { throw "'$t' not found - install it or add its folder to PATH" } }
   if ((Get-PSDrive C).Free -lt 3GB) { throw 'less than 3 GB free on C:' }
+  # files the API build rewrites on every publish: always safe to reset before pulling
+  try { GitCmd @('checkout', '--', 'apps/api/openapi/erecyclehub.json') } catch { Log "could not reset generated openapi file: $_" 'Yellow' }
   $dirty = GitOut @('status', '--porcelain', '--untracked-files=no')
   if ($dirty -and -not $Force) { throw "tracked files changed on the server (use -Force to discard):`n$dirty" }
 
