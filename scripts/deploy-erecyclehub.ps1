@@ -18,6 +18,7 @@ param(
   [string]$ApiLive       = 'C:\inetpub\sites\erecyclehubapi.oneit.website',  # IIS site folder of the API (127.0.0.1:5080)
   [string]$ApiAppPool    = 'ERecycleHubApiPool',   # IIS app pool of the API
   [string]$WebTask       = 'StagingWeb-eRecycleHub',  # scheduled task that runs the Next.js process
+  [string]$NodeDir       = '',                     # folder with node.exe/npm.cmd; auto-detected if empty and not in PATH
   [int]   $WebPort       = 3110,                   # Next.js (next start) listens here; IIS site erecyclehub.com proxies to it
   [string]$ApiInternal   = 'http://127.0.0.1:5080',
   [string]$ApiHealthUrl  = 'http://127.0.0.1:5080/api/health',
@@ -131,6 +132,12 @@ try {
 
   Step 'Preflight'
   if (-not (Test-Path (Join-Path $SiteRoot '.git'))) { throw "$SiteRoot is not a git checkout" }
+  if (-not (Get-Command node -ErrorAction SilentlyContinue)) {
+    $cands = @($NodeDir) + @(Get-WebProcs | ForEach-Object { Split-Path $_.ExecutablePath }) +
+      @(Get-ChildItem 'C:\Program Files\TGSiteMigration\Node-*', 'C:\Program Files\nodejs' -Directory -ErrorAction SilentlyContinue | Sort-Object Name -Descending | ForEach-Object FullName)
+    $found = $cands | Where-Object { $_ -and (Test-Path (Join-Path $_ 'node.exe')) } | Select-Object -First 1
+    if ($found) { $env:Path = "$found;$env:Path"; Log "node not in PATH - using $found" 'Yellow' }
+  }
   foreach ($t in 'git', 'dotnet', 'node', 'npm') { if (-not (Get-Command $t -ErrorAction SilentlyContinue)) { throw "'$t' not found in PATH" } }
   if ((Get-PSDrive C).Free -lt 3GB) { throw 'less than 3 GB free on C:' }
   $dirty = GitOut @('status', '--porcelain', '--untracked-files=no')
