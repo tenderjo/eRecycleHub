@@ -71,6 +71,14 @@ function Mirror($from, $to, [string[]]$extra = @()) {
   $global:LASTEXITCODE = 0
 }
 
+# Folder of an .exe under the usual install roots (for tools missing from the service/RDP user's PATH).
+function Find-ToolDir([string]$exe) {
+  foreach ($r in 'C:\Program Files', 'C:\Program Files (x86)', 'C:\Tools') {
+    if (-not (Test-Path $r)) { continue }
+    $f = Get-ChildItem $r -Filter $exe -Recurse -Depth 4 -File -ErrorAction SilentlyContinue | Sort-Object { $_.FullName.Length } | Select-Object -First 1
+    if ($f) { return $f.DirectoryName }
+  }
+}
 function Get-WebProcs { Get-CimInstance Win32_Process -Filter "Name='node.exe'" | Where-Object { $_.CommandLine -like "*$webDir*" } }
 function Test-Port([int]$p) { [bool](Get-NetTCPConnection -LocalPort $p -State Listen -ErrorAction SilentlyContinue) }
 
@@ -138,7 +146,13 @@ try {
     $found = $cands | Where-Object { $_ -and (Test-Path (Join-Path $_ 'node.exe')) } | Select-Object -First 1
     if ($found) { $env:Path = "$found;$env:Path"; Log "node not in PATH - using $found" 'Yellow' }
   }
-  foreach ($t in 'git', 'dotnet', 'node', 'npm') { if (-not (Get-Command $t -ErrorAction SilentlyContinue)) { throw "'$t' not found in PATH" } }
+  foreach ($t in 'git', 'dotnet') {
+    if (-not (Get-Command $t -CommandType Application -ErrorAction SilentlyContinue)) {
+      $dir = Find-ToolDir "$t.exe"
+      if ($dir) { $env:Path = "$dir;$env:Path"; Log "$t not in PATH - using $dir" 'Yellow' }
+    }
+  }
+  foreach ($t in 'git', 'dotnet', 'node', 'npm') { if (-not (Get-Command $t -CommandType Application -ErrorAction SilentlyContinue)) { throw "'$t' not found - install it or add its folder to PATH" } }
   if ((Get-PSDrive C).Free -lt 3GB) { throw 'less than 3 GB free on C:' }
   $dirty = GitOut @('status', '--porcelain', '--untracked-files=no')
   if ($dirty -and -not $Force) { throw "tracked files changed on the server (use -Force to discard):`n$dirty" }
