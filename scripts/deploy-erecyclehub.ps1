@@ -8,18 +8,19 @@
   -> stop services -> swap API -> migrate (optional) -> build web -> start services -> health check.
   Any failure after the stop rolls back the API folder, the web build and the git commit, then restarts the services.
 
-  Settings below are defaults; override on the command line, e.g.  -ApiService "MyApi" -Branch main
+  Settings below are defaults; override on the command line, e.g.  -Branch main -WebPort 3110
   Migration: runs only when the machine env var ERECYCLEHUB_MIGRATION_CONNECTION (privileged connection string) is set.
 #>
 [CmdletBinding()]
 param(
   [string]$SiteRoot      = 'C:\inetpub\sites\erecyclehub.com',
   [string]$Branch        = 'main',
-  [string]$ApiService    = 'ERecycleHub-API',      # Windows service name (NSSM/sc.exe). Skipped with a warning if not found.
-  [string]$WebService    = 'ERecycleHub-Web',      # Windows service name for the Next.js process.
-  [string]$ApiAppPool    = '',                     # set instead of ApiService if the API runs in IIS
+  [string]$ApiLive       = 'C:\inetpub\sites\erecyclehubapi.oneit.website',  # IIS site folder of the API (127.0.0.1:5080)
+  [string]$ApiAppPool    = 'ERecycleHubApiPool',   # IIS app pool of the API
+  [int]   $WebPort       = 3110,                   # Next.js (next start) listens here; IIS site erecyclehub.com proxies to it
+  [string]$ApiInternal   = 'http://127.0.0.1:5080',
   [string]$ApiHealthUrl  = 'http://127.0.0.1:5080/api/health',
-  [string]$WebHealthUrl  = 'http://127.0.0.1:3000/',
+  [string]$WebHealthUrl  = 'http://127.0.0.1:3110/',
   [int]   $KeepBackups   = 5,
   [switch]$Force,        # deploy even if already up to date; discard local changes to tracked files
   [switch]$SkipWeb,
@@ -32,12 +33,12 @@ Set-StrictMode -Version 2
 $ts      = Get-Date -Format 'yyyyMMdd-HHmmss'
 $logDir  = Join-Path $SiteRoot 'logs'
 $bakDir  = Join-Path $SiteRoot 'backups'
-$apiLive = Join-Path $SiteRoot 'publish\api'
+$apiLive = $ApiLive
 $apiNew  = Join-Path $SiteRoot "publish\api.new-$ts"
 $webDir  = Join-Path $SiteRoot 'apps\web'
 $apiProj = Join-Path $SiteRoot 'apps\api\src\ERecycleHub.Api\ERecycleHub.Api.csproj'
 $lock    = Join-Path $SiteRoot 'deploy.lock'
-$script:prevCommit = $null; $script:apiBak = $null; $script:webBak = $null
+$script:nodeExe = $null; $script:prevCommit = $null; $script:apiBak = $null; $script:webBak = $null
 $script:ownLock = $false; $script:stopped = $false;   $script:swappedApi = $false; $script:builtWeb = $false
 
 function Log($m, $c = 'Gray') { Write-Host ("[{0}] {1}" -f (Get-Date -Format 'HH:mm:ss'), $m) -ForegroundColor $c }
@@ -68,20 +69,26 @@ function Mirror($from, $to, [string[]]$extra = @()) {
   $global:LASTEXITCODE = 0
 }
 
+function Get-WebProcs { Get-CimInstance Win32_Process -Filter "Name='node.exe'" | Where-Object { $_.CommandLine -like "*$webDir*" } }
+function Test-Port([int]$p) { [bool](Get-NetTCPConnection -LocalPort $p -State Listen -ErrorAction SilentlyContinue) }
+
 function Stop-App {
-  if ($ApiAppPool) { Import-Module WebAdministration; if ((Get-WebAppPoolState $ApiAppPool).Value -ne 'Stopped') { Stop-WebAppPool $ApiAppPool } }
-  foreach ($n in @($ApiService, $WebService)) {
-    $s = if ($n) { Get-Service $n -ErrorAction SilentlyContinue }
-    if ($s -and $s.Status -ne 'Stopped') { Log "stopping $n"; Stop-Service $n -Force; $s.WaitForStatus('Stopped', '00:01:00') }
-    elseif ($n -and -not $s) { Log "service '$n' not found - skipping (pass -ApiService/-WebService)" 'Yellow' }
-  }
+  Import-Module WebAdministration
+  if ((Get-WebAppPoolState $ApiAppPool).Value -ne 'Stopped') { Log "stopping IIS pool $ApiAppPool"; Stop-WebAppPool $ApiAppPool; Start-Sleep 3 }
+  foreach ($p in @(Get-WebProcs)) { $script:nodeExe = $p.ExecutablePath; Log "stopping web (node pid $($p.ProcessId))"; Stop-Process -Id $p.ProcessId -Force }
+  for ($i = 0; $i -lt 15 -and (Test-Port $WebPort); $i++) { Start-Sleep 1 }
 }
 function Start-App {
-  foreach ($n in @($ApiService, $WebService)) {
-    $s = if ($n) { Get-Service $n -ErrorAction SilentlyContinue }
-    if ($s -and $s.Status -ne 'Running') { Log "starting $n"; Start-Service $n; $s.WaitForStatus('Running', '00:01:00') }
-  }
-  if ($ApiAppPool) { Import-Module WebAdministration; Start-WebAppPool $ApiAppPool -ErrorAction SilentlyContinue }
+  Import-Module WebAdministration
+  if ((Get-WebAppPoolState $ApiAppPool).Value -ne 'Started') { Log "starting IIS pool $ApiAppPool"; Start-WebAppPool $ApiAppPool }
+  Start-Sleep 3                       # if the machine's own supervisor restarts the web process, let it
+  if (Test-Port $WebPort) { Log "web already listening on $WebPort"; return }
+  $node = if ($script:nodeExe) { $script:nodeExe } else { (Get-Command node).Source }
+  $next = Join-Path $webDir 'node_modules\next\dist\bin\next'
+  $env:NODE_ENV = 'production'; if (-not $env:API_INTERNAL_URL) { $env:API_INTERNAL_URL = $ApiInternal }
+  Log "starting web: $node next start -p $WebPort"
+  Start-Process -FilePath $node -ArgumentList @("`"$next`"", 'start', '--hostname', '127.0.0.1', '--port', $WebPort) -WorkingDirectory $webDir `
+    -WindowStyle Hidden -RedirectStandardOutput (Join-Path $logDir "web-$ts.out.log") -RedirectStandardError (Join-Path $logDir "web-$ts.err.log")
 }
 function Wait-Healthy([string]$Url, [string]$Name, [int]$Tries = 30) {
   for ($i = 1; $i -le $Tries; $i++) {
@@ -96,7 +103,7 @@ function Rollback {
   $errs = @()
   try { Stop-App } catch { $errs += "stop: $_" }
   if ($script:swappedApi -and $script:apiBak -and (Test-Path $script:apiBak)) {
-    try { Mirror $script:apiBak $apiLive; Log 'API folder restored' 'Yellow' } catch { $errs += "restore api: $_" }
+    try { Mirror $script:apiBak $apiLive @('/XD', 'App_Data'); Log 'API folder restored' 'Yellow' } catch { $errs += "restore api: $_" }
   }
   if ($script:builtWeb -and $script:webBak -and (Test-Path $script:webBak)) {
     try { Mirror $script:webBak (Join-Path $webDir '.next'); Log 'web build restored' 'Yellow' } catch { $errs += "restore web: $_" }
@@ -145,7 +152,7 @@ try {
   }
 
   Step 'Back up current deployment'
-  if (-not $SkipApi -and (Test-Path $apiLive)) { $script:apiBak = Join-Path $bakDir "api-$ts"; Mirror $apiLive $script:apiBak }
+  if (-not $SkipApi -and (Test-Path $apiLive)) { $script:apiBak = Join-Path $bakDir "api-$ts"; Mirror $apiLive $script:apiBak @('/XD', 'App_Data') }
   if (-not $SkipWeb -and (Test-Path (Join-Path $webDir '.next'))) { $script:webBak = Join-Path $bakDir "web-next-$ts"; Mirror (Join-Path $webDir '.next') $script:webBak }
 
   Step 'Stop services'
@@ -153,7 +160,6 @@ try {
 
   if (-not $SkipApi) {
     Step 'Swap API'
-    New-Item -ItemType Directory -Force $apiLive | Out-Null
     # keep server-only config and uploaded data that live inside the publish folder
     Mirror $apiNew $apiLive @('/XD', 'App_Data', '/XF', 'appsettings.Production.json', '.env', 'web.config')
     $script:swappedApi = $true
