@@ -40,6 +40,7 @@ $apiNew  = Join-Path $SiteRoot "publish\api.new-$ts"
 $webDir  = Join-Path $SiteRoot 'apps\web'
 $apiProj = Join-Path $SiteRoot 'apps\api\src\ERecycleHub.Api\ERecycleHub.Api.csproj'
 $lock    = Join-Path $SiteRoot 'deploy.lock'
+$marker  = Join-Path $SiteRoot 'logs\last-deployed.txt'
 $script:nodeExe = $null; $script:prevCommit = $null; $script:apiBak = $null; $script:webBak = $null
 $script:ownLock = $false; $script:stopped = $false;   $script:swappedApi = $false; $script:builtWeb = $false
 
@@ -153,6 +154,9 @@ try {
     }
   }
   foreach ($t in 'git', 'dotnet', 'node', 'npm') { if (-not (Get-Command $t -CommandType Application -ErrorAction SilentlyContinue)) { throw "'$t' not found - install it or add its folder to PATH" } }
+  if (-not $SkipApi -and -not (@(& dotnet --list-sdks) -match '^10\.')) {
+    throw ".NET 10 SDK not found (the server only has the runtime). Install the .NET 10 SDK (x64) from https://dotnet.microsoft.com/download/dotnet/10.0 - or deploy with -SkipApi."
+  }
   if ((Get-PSDrive C).Free -lt 3GB) { throw 'less than 3 GB free on C:' }
   # files the API build rewrites on every publish: always safe to reset before pulling
   try { GitCmd @('checkout', '--', 'apps/api/openapi/erecyclehub.json') } catch { Log "could not reset generated openapi file: $_" 'Yellow' }
@@ -165,7 +169,8 @@ try {
   foreach ($try in 1..3) { try { GitCmd @('fetch', 'origin', $Branch); $fetched = $true; break } catch { Log "fetch failed (try $try): $_" 'Yellow'; Start-Sleep 5 } }
   if (-not $fetched) { throw 'git fetch failed 3 times' }
   $remote = GitOut @('rev-parse', "origin/$Branch")
-  if ($remote -eq $script:prevCommit -and -not $Force) { Log "already up to date at $($remote.Substring(0,8)) (use -Force to redeploy)" 'Green'; return }
+  $deployed = if (Test-Path $marker) { (Get-Content $marker -Raw).Trim() }   # last commit that was fully deployed
+  if ($remote -eq $deployed -and -not $Force) { Log "already up to date at $($remote.Substring(0,8)) (use -Force to redeploy)" 'Green'; return }
 
   Step "Update code $($script:prevCommit.Substring(0,8)) -> $($remote.Substring(0,8))"
   try { GitCmd @('checkout', $Branch); GitCmd @('merge', '--ff-only', "origin/$Branch") }
@@ -222,6 +227,7 @@ try {
       ForEach-Object { Remove-Item $_.FullName -Recurse -Force -ErrorAction SilentlyContinue }
   }
   Get-ChildItem $logDir -Filter 'deploy-*.log' | Sort-Object Name -Descending | Select-Object -Skip 30 | Remove-Item -Force -ErrorAction SilentlyContinue
+  Set-Content $marker (GitOut @('rev-parse', 'HEAD'))
   Log "DEPLOY OK  $($script:prevCommit.Substring(0,8)) -> $((GitOut @('rev-parse','--short','HEAD')))" 'Green'
 }
 catch {
