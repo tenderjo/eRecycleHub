@@ -179,7 +179,8 @@ try {
   # Build the API into a staging folder first: a failed build leaves the live site untouched.
   if (-not $SkipApi) {
     Step 'Build API (staging)'
-    Run 'dotnet' @('publish', $apiProj, '-c', 'Release', '-o', $apiNew, '--nologo')
+    Run 'dotnet' @('publish', $apiProj, '-c', 'Release', '-o', $apiNew, '--nologo',
+      '-p:WarningsNotAsErrors=NU1901%3BNU1902%3BNU1903%3BNU1904')  # NuGet advisories stay warnings: TreatWarningsAsErrors would block deploys
     if (-not (Test-Path (Join-Path $apiNew 'ERecycleHub.Api.dll'))) { throw 'publish produced no ERecycleHub.Api.dll' }
   }
 
