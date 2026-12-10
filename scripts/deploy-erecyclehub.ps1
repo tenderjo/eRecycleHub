@@ -57,7 +57,7 @@ function Run([string]$Exe, [string[]]$Arguments, [string]$Dir = $SiteRoot) {
     if ($code -ne 0) { throw "'$Exe $($Arguments -join ' ')' exited with $code" }
   } finally { Pop-Location; $ErrorActionPreference = 'Stop' }
 }
-function Git([string[]]$a) { Run 'git' (@('-c', 'safe.directory=*') + $a) }
+function GitCmd([string[]]$a) { Run 'git' (@('-c', 'safe.directory=*') + $a) }
 function GitOut([string[]]$a) {
   Push-Location $SiteRoot
   try { $o = & git -c safe.directory=* @a; if ($LASTEXITCODE -ne 0) { throw "git $($a -join ' ') failed" }; ($o | Out-String).Trim() }
@@ -114,7 +114,7 @@ function Rollback {
     try { Mirror $script:webBak (Join-Path $webDir '.next'); Log 'web build restored' 'Yellow' } catch { $errs += "restore web: $_" }
   }
   if ($script:prevCommit) {
-    try { Git @('reset', '--hard', $script:prevCommit); Log "git reset to $($script:prevCommit.Substring(0,8))" 'Yellow' } catch { $errs += "git reset: $_" }
+    try { GitCmd @('reset', '--hard', $script:prevCommit); Log "git reset to $($script:prevCommit.Substring(0,8))" 'Yellow' } catch { $errs += "git reset: $_" }
   }
   try { Start-App; Log 'services restarted on the previous version' 'Yellow' } catch { $errs += "restart: $_" }
   if ($errs) { Log ("ROLLBACK PROBLEMS - fix by hand:`n  " + ($errs -join "`n  ")) 'Red' }
@@ -146,14 +146,14 @@ try {
   Step "Fetch $Branch"
   $script:prevCommit = GitOut @('rev-parse', 'HEAD')
   $fetched = $false
-  foreach ($try in 1..3) { try { Git @('fetch', 'origin', $Branch); $fetched = $true; break } catch { Log "fetch failed (try $try): $_" 'Yellow'; Start-Sleep 5 } }
+  foreach ($try in 1..3) { try { GitCmd @('fetch', 'origin', $Branch); $fetched = $true; break } catch { Log "fetch failed (try $try): $_" 'Yellow'; Start-Sleep 5 } }
   if (-not $fetched) { throw 'git fetch failed 3 times' }
   $remote = GitOut @('rev-parse', "origin/$Branch")
   if ($remote -eq $script:prevCommit -and -not $Force) { Log "already up to date at $($remote.Substring(0,8)) (use -Force to redeploy)" 'Green'; return }
 
   Step "Update code $($script:prevCommit.Substring(0,8)) -> $($remote.Substring(0,8))"
-  try { Git @('checkout', $Branch); Git @('merge', '--ff-only', "origin/$Branch") }
-  catch { if ($Force) { Log "ff-only failed, -Force: hard reset" 'Yellow'; Git @('reset', '--hard', "origin/$Branch") } else { throw } }
+  try { GitCmd @('checkout', $Branch); GitCmd @('merge', '--ff-only', "origin/$Branch") }
+  catch { if ($Force) { Log "ff-only failed, -Force: hard reset" 'Yellow'; GitCmd @('reset', '--hard', "origin/$Branch") } else { throw } }
 
   # Build the API into a staging folder first: a failed build leaves the live site untouched.
   if (-not $SkipApi) {
