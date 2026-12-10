@@ -17,6 +17,7 @@ param(
   [string]$Branch        = 'main',
   [string]$ApiLive       = 'C:\inetpub\sites\erecyclehubapi.oneit.website',  # IIS site folder of the API (127.0.0.1:5080)
   [string]$ApiAppPool    = 'ERecycleHubApiPool',   # IIS app pool of the API
+  [string]$WebTask       = 'StagingWeb-eRecycleHub',  # scheduled task that runs the Next.js process
   [int]   $WebPort       = 3110,                   # Next.js (next start) listens here; IIS site erecyclehub.com proxies to it
   [string]$ApiInternal   = 'http://127.0.0.1:5080',
   [string]$ApiHealthUrl  = 'http://127.0.0.1:5080/api/health',
@@ -75,14 +76,17 @@ function Test-Port([int]$p) { [bool](Get-NetTCPConnection -LocalPort $p -State L
 function Stop-App {
   Import-Module WebAdministration
   if ((Get-WebAppPoolState $ApiAppPool).Value -ne 'Stopped') { Log "stopping IIS pool $ApiAppPool"; Stop-WebAppPool $ApiAppPool; Start-Sleep 3 }
+  if (Get-ScheduledTask $WebTask -ErrorAction SilentlyContinue) { Log "stopping task $WebTask"; Stop-ScheduledTask $WebTask -ErrorAction SilentlyContinue }
   foreach ($p in @(Get-WebProcs)) { $script:nodeExe = $p.ExecutablePath; Log "stopping web (node pid $($p.ProcessId))"; Stop-Process -Id $p.ProcessId -Force }
   for ($i = 0; $i -lt 15 -and (Test-Port $WebPort); $i++) { Start-Sleep 1 }
 }
 function Start-App {
   Import-Module WebAdministration
   if ((Get-WebAppPoolState $ApiAppPool).Value -ne 'Started') { Log "starting IIS pool $ApiAppPool"; Start-WebAppPool $ApiAppPool }
-  Start-Sleep 3                       # if the machine's own supervisor restarts the web process, let it
-  if (Test-Port $WebPort) { Log "web already listening on $WebPort"; return }
+  if (Get-ScheduledTask $WebTask -ErrorAction SilentlyContinue) { Log "starting task $WebTask"; Start-ScheduledTask $WebTask }
+  for ($i = 0; $i -lt 20 -and -not (Test-Port $WebPort); $i++) { Start-Sleep 1 }
+  if (Test-Port $WebPort) { Log "web listening on $WebPort"; return }
+  Log "task did not bring web up - starting node directly (fallback)" 'Yellow'
   $node = if ($script:nodeExe) { $script:nodeExe } else { (Get-Command node).Source }
   $next = Join-Path $webDir 'node_modules\next\dist\bin\next'
   $env:NODE_ENV = 'production'; if (-not $env:API_INTERNAL_URL) { $env:API_INTERNAL_URL = $ApiInternal }
